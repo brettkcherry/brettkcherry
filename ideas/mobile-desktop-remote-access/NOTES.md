@@ -1,0 +1,296 @@
+# Working Notes
+
+Running record for this project: what we've concluded, what changed our
+minds, what's still open. Maintained as we go — newest entries at the top
+of the log, but the standing sections (thesis, decisions, open questions)
+are kept current in place rather than appended to.
+
+**Convention:** when a finding overturns something we previously believed,
+don't delete the old belief — strike it and record why. The reasoning trail
+is the point.
+
+---
+
+## Current thesis
+
+> Every remote desktop client operates on **pixels and coordinates with no
+> model of what is on the screen**. Stream the host's accessibility tree
+> alongside the video, and that model unlocks two things: a touch-native
+> *input* layer (iPadOS-grade snapping and adaptive precision over a remote
+> session), and a touch-native *rendering* layer (reconstructing the remote
+> UI as real mobile widgets instead of scaling down a picture).
+
+**One pipeline, two products.** The host-side tree agent is the whole bet;
+input assistance and native projection are both just rendering decisions
+made on the phone with the same data. See
+[`docs/native-projection.md`](docs/native-projection.md).
+
+**Confidence: medium-high on the diagnosis, unproven on the remedy.** The
+gap is real and well-evidenced. Whether the remedy is *fast enough* is
+unknown and is the first thing to test (see Open Question 1).
+
+---
+
+## Standing conclusions
+
+1. **Transport and latency are solved; stop thinking about them.** Parsec
+   encodes in ~8 ms and lands ~11–13 ms glass-to-glass on wired LAN;
+   Moonlight/Sunshine matches it and is open source and self-hostable. Any
+   pitch built on "lower latency" is competing with free software at the
+   frontier. Build *on* this layer, don't rebuild it.
+
+2. **The input ceiling is shared and it is semantic, not mechanical.**
+   Every client — pointer-emulating or touch-injecting — defines its
+   gestures in screen coordinates, because coordinates are all it has.
+   None of them know a button is under the finger.
+
+3. **Direct touch injection is a host-OS capability, and it isn't the
+   answer anyway.** Windows accepts real injected multi-touch via MS-RDPEI
+   (up to 10 points). macOS and Linux have no equivalent and likely never
+   will. But even where it works, injecting faithful touch into a Win32 app
+   built for a precise pointer with hover states reproduces the problem
+   faithfully — 16 px targets are still 16 px. *Fidelity of input transport
+   is not fidelity of interaction.*
+
+4. **Apple already proved the remedy works — locally.** iPadOS 13.4's
+   Adaptive Precision, trajectory-based magnetic snapping, text-beam
+   morphing and behind-the-label pointer rendering are exactly the
+   behaviours needed. Apple can do it *only* because iPadOS knows the UI's
+   semantic structure. That knowledge is what a remote client lacks, and
+   the accessibility tree is where it already exists on every desktop OS.
+
+5. **The market is priced for IT support seats, not for people trying to
+   work from a phone.** TeamViewer at $24.90/mo entry (~$10.4k/yr real
+   median spend with add-ons) and AnyDesk at $14.90–28.90/mo are support
+   tooling. Jump Desktop — one-time fee, 4.5★ over 1,600+ ratings, beloved
+   specifically for its *input handling craft* — is the evidence that a
+   prosumer segment exists and rewards exactly the thing we'd be building.
+
+6. **The free tier is strong.** CRD, Moonlight and RustDesk are all free
+   and genuinely good. "Competent" is not a product here; the thing has to
+   be visibly better at something specific.
+
+7. **The tree pipeline is the platform; rendering is a mode.** Once the
+   phone holds a live semantic model, drawing native mobile widgets from it
+   is no harder than using it to snap a cursor. A screen reader already
+   proves the tree carries enough to reconstruct usable interaction from
+   scratch — we'd be doing the same transform, targeting touch instead of
+   audio. Mode should be chosen **per window**: canvas apps (photo editors,
+   3D, games) stay on video forever; structure-heavy apps (file managers,
+   mail, settings, forms) should be fully re-rendered and reflowed.
+
+8. **Citrix shipped a version of this in 2011 and it went nowhere for
+   reasons that were not technical.** The XenApp 6.5 Mobility Pack rendered
+   Windows dialogs, menus and comboboxes as native mobile controls
+   automatically. It died of distribution (required a full Citrix
+   deployment), of depending on ISV SDK adoption for anything rich, of
+   having no fallback when a control wasn't standard, and of arriving a
+   decade before anyone wanted to work from a phone. **Three of those four
+   are fixable now** — the fourth (fallback) is fixable specifically
+   because vision models can infer structure where the tree is silent,
+   which is the one genuinely new ingredient since 2011.
+
+---
+
+## Decisions made
+
+| # | Decision | Date | Rationale |
+|---|---|---|---|
+| D1 | Scope the exploration to the **mobile input model**, not general remote desktop | 2026-08-15 | Everything else in the stack is commoditised or solved |
+| D2 | Treat **transport as a dependency, not a deliverable** — assume Moonlight/Sunshine or WebRTC underneath | 2026-08-15 | Conclusion 1; no reason to rebuild a solved layer |
+| D3 | Keep documentation in-repo and maintained rather than in a single sprawling README | 2026-08-15 | User request; premise + landscape + notes have different lifecycles |
+| D4 | Treat **native projection as part of this project, not a spin-off** | 2026-08-15 | It rests on the identical host-side tree agent; splitting them would duplicate the only hard part |
+| D5 | **Build and de-risk the host-side tree agent first**, before committing to any rendering approach | 2026-08-15 | Both branches depend on it and nothing else does |
+
+---
+
+## Changed our minds
+
+**2026-08-15 — the original premise was too strong.**
+
+> ~~"Every existing remote desktop client treats mobile as an afterthought:
+> a video stream of a pointer-and-keyboard UI, with a virtual trackpad
+> bolted on."~~
+
+Not quite right. Microsoft's RDP stack carries **genuine multi-touch**
+(MS-RDPEI): touch frames are captured on the phone, sent over a dynamic
+virtual channel, and injected into the remote Windows session as real touch
+events, up to 10 simultaneous points, with SHIFT/ALT modifiers able to
+accompany gestures. Chrome Remote Desktop exposes the same capability, but
+only when the host is Windows.
+
+**The correction improved the idea rather than damaging it.** The right
+statement of the problem is not "they emulate a mouse" but "they operate on
+pixels with no model of the screen" — which is true of *all* of them,
+including the touch-injecting ones, and which explains why real touch
+injection still doesn't feel good. It also revealed that macOS and Linux
+hosts are permanently locked out of the injection path, making a
+semantic approach the *only* route to touch fidelity there.
+
+---
+
+## Open questions
+
+**1. Can macOS's accessibility API keep up? — BLOCKING, and now blocking two things**
+macOS `AXUIElement` has **no API to read the whole tree**; every attribute
+must be read individually. Windows UIA and Linux AT-SPI2 are both better
+shaped for this. If per-attribute reads are too slow to maintain a live
+semantic model at interactive rates, the cross-platform argument collapses
+and the idea shrinks to Windows-only. **This is the first thing to
+prototype — it can kill or halve the concept, so test it before anything
+else.**
+
+Native projection raises the bar: input assistance might survive on
+*partial* reads (hit-test a small region around the finger), but projection
+needs the **entire window's** structure, continuously. So the spike should
+measure both — "can I hit-test locally at 60 Hz" and "can I hold a full
+window tree in sync" are different questions with possibly different
+answers, and the second one is the one that gates the more interesting
+product.
+
+**6. The salience problem — the hard one for reflowed projection.**
+The tree says *what* exists, never *what matters*. A desktop toolbar has
+thirty equal-weight buttons; a phone has room for five, and no accessibility
+API will tell you which five. Candidate answers ranked by how much I'd trust
+them: observed per-user usage → offline model-ranked control importance
+cached per app → hand-authored manifests for the top ~50 apps → pure
+heuristics. The Citrix lesson rules out anything needing app-vendor
+cooperation. Note that hand-authored manifests, though unglamorous, are the
+only option that works on day one — and they make a single-app wedge
+cheap (see Q3).
+
+**2. What's the degradation story?**
+Accessibility trees are unreliable in exactly the applications people care
+most about: Electron apps, custom-rendered editors, canvas UIs, games,
+nested remote sessions. Falling back to raw coordinates needs to be
+graceful and probably invisible. Open question whether an on-device vision
+model could fill the gap for tree-less surfaces, or whether that's a
+latency non-starter.
+
+**3. Wedge: general desktop control, or a narrow vertical?**
+A tighter target (remote-driving a code editor; presentation control;
+a single creative app) makes the gesture vocabulary tractable to design
+*well* before generalising. Undecided. Leaning narrow, on the grounds that
+a gesture vocabulary is a design problem and design problems don't
+generalise from nothing.
+
+Native projection sharpens this considerably. **Fully projecting one
+high-structure, low-canvas app** — a file manager, a mail client, a
+settings window, a form-heavy internal tool — sidesteps salience entirely
+(one hand-authored manifest is a day's work) and produces something
+*demonstrably impossible* with any existing client. No amount of gesture
+polish on assisted-video ever gets that reaction, because a better cursor
+still looks like a cursor. Current best guess at the wedge, pending the
+Q1 spike.
+
+**4. How bad is the install friction?**
+The macOS accessibility permission prompt is a genuine conversion cost, on
+top of installing a host agent at all. Worth knowing what fraction of the
+target audience would clear it.
+
+**5. Prior art — needs a real read, not a search.**
+US 7,676,549 (accessibility node tree in remote terminal sessions) and
+US 9,904,461 B1 (remote text selection from a touchscreen) are close.
+US 11,256,528 / 12,210,888 (individual application window streaming) sit on
+the window-navigation idea. Cursor snapping generally is decades old and
+originates in accessibility research, so snapping alone is not the
+differentiator — the realtime-semantic-tree-over-a-stream combination
+would have to be.
+
+---
+
+## Task list
+
+- [ ] **Hands-on comparison.** The proprietary tools (TeamViewer, AnyDesk,
+      Splashtop, NoMachine) have undocumented gesture vocabularies and
+      unpublished latency. Searching has hit diminishing returns — this
+      needs a phone, a desktop, and an afternoon. Same for verifying Jump
+      Desktop's Fluid claims (60 fps, ~1/10 RDP/VNC bandwidth), whose
+      vendor page was unreachable from this environment.
+- [ ] **Spike: macOS AXUIElement read throughput** (Open Question 1) —
+      *highest priority, gates everything.* Measure two separate things:
+      (a) hit-test latency for a small region around a point, (b) cost of
+      holding a full focused-window tree in sync as it changes.
+- [ ] **Spike: Windows UIA equivalent**, for a baseline comparison.
+- [ ] Read the patents in `docs/landscape.md` §7 properly — now including
+      US 11,256,528 / US 12,210,888 (individual application window
+      streaming), which sit directly on the projection idea.
+- [ ] Pick the prototype target. Two candidates, decide after the Q1 spike:
+      *(a)* adaptive precision over video on one known-good app — smaller,
+      safer, proves the input thesis; *(b)* full projection of one
+      high-structure app — bigger, riskier, and the only one that produces
+      a result no existing client could imitate.
+- [ ] Try to find someone who worked on Citrix Mobility Pack / HDX Mobile.
+      The "why it faded" analysis in `docs/native-projection.md` is reasoned
+      rather than sourced, and getting it wrong would mean repeating it.
+- [ ] Check whether a *screen-reader-driven* proof of concept is possible
+      as a shortcut: existing screen readers already consume the tree
+      cross-platform, so their extraction layer may be borrowable evidence
+      that full-window trees are cheap enough to maintain.
+
+---
+
+## Log
+
+### 2026-08-15 — Native projection thread opened
+From the conversation: *"showing desktop apps that are open on the mobile
+screen in a way that makes it look and behave more mobile-like... almost
+like a re-rendering of a live elsewhere-existing session on a PC."*
+
+Written up as [`docs/native-projection.md`](docs/native-projection.md).
+The significant realisation is that **this is not a second idea** — it
+runs on the identical host-side accessibility-tree agent as the input
+thesis. Streaming the tree to solve gestures and streaming the tree to
+re-render the UI are the same pipeline with different consumers. That
+consolidates the project into one bet instead of two (D4, D5).
+
+Structured it as a fidelity ladder — L0 pixel mirror (everything today),
+L1 assisted pixels (the original thesis), L2 hybrid chrome, L3 native
+projection, L4 reflowed projection — and concluded these are **modes, not
+stages**: canvas apps belong at L0 permanently, structure-heavy apps at
+L4, and the client should switch per window.
+
+Prior art turned up the important find: **Citrix shipped L2 in 2011** and
+it didn't take. Reasons look non-technical and mostly fixable now.
+
+Two framings worth keeping because they compress the pitch:
+- *A screen reader for touch.* Screen readers already re-render a GUI into
+  a wholly different modality from the tree alone — proof the data is
+  sufficient, plus a ready-made predictor of which apps will work.
+- *Responsive design for native desktop apps*, with the accessibility tree
+  playing the role HTML plays on the web.
+
+Sleeper advantage noticed: projection sends tree deltas, not video —
+plausibly ~1/100 the bandwidth of a stream. That benefit survives even if
+the interaction quality only ends up *comparable* to a good video client,
+which makes it the most robust argument in the file.
+
+New hard problem identified: **salience** (Open Question 6). The tree
+never says what matters, and reflow requires knowing.
+
+### 2026-08-15 — Landscape research, first pass
+Researched and wrote `docs/landscape.md`: eleven tools compared across
+transport/performance, mobile input model, and commercial shape, plus the
+host-OS injection constraint, the iPadOS reference implementation, the
+accessibility-API bridge, and prior art.
+
+Findings that mattered most, in order:
+1. Windows RDP does real touch injection (MS-RDPEI) — premise corrected.
+2. macOS/Linux have no touch injection path — a permanent structural fact.
+3. Direct touch doesn't fix the interaction problem even where available.
+4. iPadOS's Adaptive Precision is the proof-of-concept, and it depends on
+   semantic UI knowledge.
+5. Accessibility APIs already hold that knowledge on all three OSes, and
+   the AI-agent world is building tooling over them for its own reasons.
+6. Moonlight's touch support is an *open feature request*, not a feature —
+   the best transport in the business has no touch story at all.
+
+Chain of reasoning: (1)+(3) says the mechanical path is exhausted; (4)
+says a semantic path works; (6) says the accessibility bridge is
+available; (2) says the semantic path is the only one that can ever be
+cross-platform. That's the thesis.
+
+### 2026-08-15 — Project created
+Initial premise written to `README.md`. Framed around the gap between
+"remote viewing" and "remote *driving*", with the mobile input model as
+the unexplored side.
