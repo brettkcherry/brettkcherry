@@ -14,6 +14,7 @@ AnyDesk and RDP clients currently aren't.
 | **[`NOTES.md`](NOTES.md)** | The maintained working record — current thesis, standing conclusions, decisions, open questions, task list, and a dated log. **Start here.** |
 | **[`docs/landscape.md`](docs/landscape.md)** | Side-by-side of eleven existing tools: transport, mobile input model, commercial shape. Plus the host-OS constraint, the iPadOS reference implementation, and prior art. |
 | **[`docs/native-projection.md`](docs/native-projection.md)** | The re-rendering direction: reconstructing a live desktop session as native mobile UI instead of streaming a picture of it. |
+| **[`docs/options.md`](docs/options.md)** | What we could actually build — six paths, what each costs and proves, how they sequence, and how to spec whichever one wins. |
 
 ## The itch
 
