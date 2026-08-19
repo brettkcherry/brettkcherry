@@ -79,16 +79,27 @@ unknown and is the first thing to test (see Open Question 1).
    3D, games) stay on video forever; structure-heavy apps (file managers,
    mail, settings, forms) should be fully re-rendered and reflowed.
 
-8. **Citrix shipped a version of this in 2011 and it went nowhere for
-   reasons that were not technical.** The XenApp 6.5 Mobility Pack rendered
-   Windows dialogs, menus and comboboxes as native mobile controls
-   automatically. It died of distribution (required a full Citrix
-   deployment), of depending on ISV SDK adoption for anything rich, of
-   having no fallback when a control wasn't standard, and of arriving a
-   decade before anyone wanted to work from a phone. **Three of those four
-   are fixable now** — the fourth (fallback) is fixable specifically
-   because vision models can infer structure where the tree is silent,
-   which is the one genuinely new ingredient since 2011.
+8. **This has been tried twice and faded twice — and neither failure was
+   primarily technical.** Citrix's XenApp 6.5 Mobility Pack (2011)
+   auto-rendered Windows dialogs, menus and comboboxes as native mobile
+   controls. hopTo Work's "MAX" (2015) pitched the fuller version almost
+   verbatim: transform existing Windows apps into touch-friendly mobile
+   apps *without modifying the app*. Both reached users only through an
+   enterprise app-virtualisation stack that had to be bought and deployed
+   first; both predate rich accessibility trees, capable phones, any real
+   desire to work from a phone, and any fallback for non-standard controls.
+   Vision models are the genuinely new ingredient — they supply the
+   fallback neither had — and the distribution story inverts when the host
+   agent installs on a machine the user already owns. **The failures are
+   evidence about their era's conditions, not proof the idea can't work.**
+
+9. **Assume per-app work is required — both prior attempts converged on
+   it.** Citrix got there via an ISV SDK; hopTo apparently via app-specific
+   builds (they announced a dedicated "MAX-IE" for Internet Explorer, which
+   a general transform wouldn't need). Two independent arrivals at the same
+   place should be treated as the base rate. Plan for hand-authored
+   per-app manifests from day one, and treat automatic salience ranking as
+   what shrinks the manifest later — not as what gets it working first.
 
 ---
 
@@ -220,9 +231,22 @@ would have to be.
       safer, proves the input thesis; *(b)* full projection of one
       high-structure app — bigger, riskier, and the only one that produces
       a result no existing client could imitate.
-- [ ] Try to find someone who worked on Citrix Mobility Pack / HDX Mobile.
-      The "why it faded" analysis in `docs/native-projection.md` is reasoned
-      rather than sourced, and getting it wrong would mean repeating it.
+- [ ] Try to find someone who worked on Citrix Mobility Pack / HDX Mobile,
+      **or on hopTo MAX / GraphOn GO-Global**. The "why it faded" analysis
+      in `docs/native-projection.md` is reasoned rather than sourced, and
+      getting it wrong would mean repeating it. Two failed attempts is
+      enough of a pattern that this moves up the priority list.
+- [ ] **Find hopTo MAX technical documentation from 2015–2016.** Whether
+      MAX needed per-app work is currently inferred from the existence of a
+      separate MAX-IE product, not from any direct statement — and that
+      inference is load-bearing for the "plan for manifests" conclusion.
+      Old developer docs, manuals, or conference talks would settle it.
+- [ ] **Hands-on mobile comparison has no substitute.** Searched for a
+      video walkthrough comparing these clients on a phone; what exists is
+      listicles, single-product reviews and sponsored content. Nobody has
+      published a rigorous side-by-side of the *mobile input experience* —
+      which is mildly encouraging about the gap, and means the only way to
+      get this data is to collect it.
 - [ ] Check whether a *screen-reader-driven* proof of concept is possible
       as a shortcut: existing screen readers already consume the tree
       cross-platform, so their extraction layer may be borrowable evidence
@@ -231,6 +255,36 @@ would have to be.
 ---
 
 ## Log
+
+### 2026-08-15 — Second prior attempt found: hopTo MAX (2015)
+Went looking for a video walkthrough comparing these clients side by side.
+Didn't find one worth watching — but the search surfaced **hopTo Work
+"MAX" (Mobile App eXperience)**, a 2015 product pitching native projection
+almost word for word: transform existing Windows applications into
+touch-friendly mobile apps *without modifying the app*.
+
+So the idea now has **two** prior attempts, not one — Citrix (2011, ~L2)
+and hopTo (2015, ~L3/L4) — both out of the enterprise app-virtualisation
+world (hopTo was formerly GraphOn, of GO-Global), and both faded.
+
+The sharpest detail: hopTo later announced **MAX-IE**, "the first native
+mobile user experience for Internet Explorer." A general-purpose transform
+doesn't need a per-application press release. That points to MAX needing
+real per-app work — which independently corroborates the salience problem
+and converts "hand-authored manifests" from a grubby shortcut into the
+approach that has the most evidence behind it (new Conclusion 9).
+
+Caveat recorded in the doc: this is an *inference* from the existence of
+MAX-IE, not a sourced claim, and it's load-bearing. Added a task to find
+hopTo's actual 2015–16 technical docs.
+
+Net effect on confidence: **mildly down on novelty, up on feasibility.**
+Two companies built versions of this, so the mechanism works; both reached
+users only by way of an enterprise stack that had to be purchased and
+deployed, in an era with poor accessibility trees, weak phones, no vision
+model fallback, and no real appetite for working from a phone. Every one
+of those conditions has changed. That's a better position than "nobody has
+ever tried it", which usually means it doesn't work.
 
 ### 2026-08-15 — Native projection thread opened
 From the conversation: *"showing desktop apps that are open on the mobile

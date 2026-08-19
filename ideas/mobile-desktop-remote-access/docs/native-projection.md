@@ -127,7 +127,13 @@ accessibility tree as the markup.**
 
 ## Prior art — and a cautionary tale
 
-**Citrix shipped L2 in 2011.** The XenApp 6.5 Mobility Pack included
+**This has been attempted twice, by two different companies, and both
+attempts faded.** That is the single most important thing to know before
+starting, and neither failure looks primarily technical.
+
+### Attempt 1 — Citrix Mobility Pack (2011), roughly L2
+
+The XenApp 6.5 Mobility Pack included
 "Native Device Experience": Windows dialogs, menus and comboboxes hosted
 on XenApp were automatically rendered using the mobile device's *own*
 native controls rather than being drawn as Windows controls and streamed
@@ -139,8 +145,7 @@ opt into richer mobile behaviour.
 So the core mechanism is not speculative. It shipped, in production, to
 enterprises, fifteen years ago.
 
-**And then it went nowhere.** Worth being clear-eyed about why, because
-the same forces are still out there:
+Why it went nowhere:
 
 - **Distribution.** It required a full XenApp/Citrix deployment. The
   addressable audience was enterprises that had already bought Citrix,
@@ -156,15 +161,58 @@ the same forces are still out there:
   screens were smaller, and the use case was "check something in an
   enterprise app", not "actually work."
 
-**What's different now:** accessibility trees are vastly richer and more
+### Attempt 2 — hopTo Work "MAX" (2015), roughly L3/L4
+
+Closer to the full idea, and the pitch is almost word-for-word what this
+document proposes: **MAX (Mobile App eXperience)** was marketed as
+technology to "transform their existing Windows based applications into
+touch-friendly, useable mobile apps, without the need for complex and
+expensive modifications of the original app" — delivering "a rich user
+interface to take full advantage of the device's native technologies."
+
+That is L3/L4, described in 2015, with the no-app-modification constraint
+stated explicitly.
+
+hopTo was formerly GraphOn Corporation (renamed 2013), whose GO-Global
+product was itself an application-publishing stack — so, like Citrix, this
+came out of the app-virtualisation world rather than the consumer one.
+
+**The tell is what they shipped next.** In late 2015 hopTo announced
+**MAX-IE**, billed as "the first native mobile user experience for
+Microsoft Internet Explorer." A general-purpose transform does not need a
+per-application press release. Announcing a *specific* MAX for a *specific*
+application strongly implies MAX required meaningful per-app work, and that
+the generic path did not carry the full experience on its own.
+
+**This independently confirms the salience problem below.** Two companies
+tried, and the evidence suggests both ended up needing per-app effort for
+anything beyond standard controls. That should be treated as the base rate,
+not as something a better architecture obviously escapes. It also argues
+that a per-app manifest strategy is not a shameful shortcut — it may be the
+only thing that has ever actually worked, and the honest move is to plan
+for it from the start rather than discovering it later.
+
+### What's different now
+
+Accessibility trees are vastly richer and more
 widely populated (compliance pressure did that); cross-platform tree
 tooling is being built by the AI-agent world for unrelated reasons
 (`xa11y`, LUMOS); phones can render complex native UI without breaking a
 sweat; people genuinely want to work from phones; and — the actually new
 ingredient — **vision models can infer structure where the tree is
-absent**, which is precisely the fallback Citrix never had.
+absent**, which is precisely the fallback neither earlier attempt had.
 
-**Other relevant prior art:**
+The distribution story is also inverted. Both prior attempts reached users
+through an enterprise app-virtualisation stack that had to be bought and
+deployed first. A modern equivalent installs a host agent on a machine
+someone already owns, which is the difference between selling to IT
+departments and selling to a person.
+
+None of that guarantees a different outcome. It does mean the two failures
+are evidence about the conditions of their era, not proof that the idea
+itself cannot work.
+
+### Other relevant prior art
 
 - **RemoteApp / RAIL** (`MS-RDPERP`) and `seamlessrdp` already solve the
   window-level primitive: publish and stream a *single application window*
@@ -207,6 +255,15 @@ of how much I'd trust them:
 
 The Citrix lesson argues against anything requiring app-vendor
 cooperation. Nobody is going to adopt an SDK for this.
+
+**The hopTo lesson argues something sharper:** that per-app work may be
+unavoidable regardless of architecture. Both prior attempts appear to have
+converged on it — Citrix via an ISV SDK, hopTo via app-specific builds like
+MAX-IE. If two companies independently landed there, the prior should be
+that option 3 (hand-authored manifests) is the realistic path and options
+1–2 are what make it *scale* later, not what get it working first. Plan
+for a manifest, and treat automatic ranking as the thing that eventually
+reduces the manifest's size.
 
 ### Round-trip feel
 
@@ -276,16 +333,23 @@ L3/L4 would not.
 ## Sources
 
 - [Citrix releases Mobility Pack and Mobile App SDK (2011)](https://www.citrix.com/blogs/2011/12/19/mobility-pack-and-mobile-app-sdk-v1-released/) · [Citrix HDX Mobile — what does it add?](https://blog.myvirtualvision.com/2014/06/30/citrix-hdx-mobile-options/) · [Citrix Mobile SDK for Windows Apps](https://developer-docs.citrix.com/mobile-sdk-for-windows-apps/en/latest/) · [XenApp 6.5 Mobility Pack](https://www.bujarra.com/citrix-xenapp-6-5-mobility-pack/?lang=en) · [Mobile experience policy settings](https://docs.citrix.com/en-us/xenapp-and-xendesktop/7-15-ltsr/policies/reference/ica-policy-settings/mobile-experience-policy-settings.html)
+- hopTo / GraphOn: [hopTo Work 2.0 launches with MAX (2015)](https://www.prnewswire.com/news-releases/hopto-work-20-launches-with-mobile-app-experience-feature-set-and-delivers-on-android-300055032.html) · [hopTo announces MAX-IE](https://www.prnewswire.com/news-releases/hopto-announces-max-ie---the-first-native-mobile-user-experience-for-microsoft--internet-explorer-300202115.html) · [hopTo unveils mobile productivity application](https://www.planetanalog.com/hopto-inc-unveils-intuitive-mobile-productivity-application-offering-a-revolutionary-user-experience/) · [Crunchbase profile](https://www.crunchbase.com/organization/hopto) · [GO-Global upgrades (GraphOn subsidiary)](https://www.prnewswire.com/news-releases/hopto-incs-subsidiary-graphon-corporation-releases-upgrades-to-go-global-for-windows-300030608.html)
 - [MS-RDPERP — Remote Programs Virtual Channel Extension](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-rdperp/3aa1de2c-6353-4cc8-b33a-8907ca386c67) · [rdesktop/seamlessrdp](https://github.com/rdesktop/seamlessrdp) · [RemoteApp and Desktop Connection](https://www.oreilly.com/library/view/windows-server-2012/9780133116007/ch25lev2sec13.html) · [Thinfinity RDP RemoteApp](https://blog.cybelesoft.com/publish-windows-application-to-the-web/)
 - Accessibility-tree groundwork and patents: see [`landscape.md` §6–§7](landscape.md)
 
 ### Confidence notes
 
 - **High:** that Citrix Mobility Pack shipped automatic native rendering of
-  Windows dialogs/menus/comboboxes on mobile; that RemoteApp/RAIL provides
-  window-level publishing in-protocol.
-- **Medium:** the account of *why* Citrix's approach faded — this is
-  reasoned from its distribution model and the era, not from a documented
-  post-mortem. Worth testing against someone who worked in that ecosystem.
+  Windows dialogs/menus/comboboxes on mobile; that hopTo marketed MAX as an
+  unmodified-app transform into touch-native mobile UI in 2015; that
+  RemoteApp/RAIL provides window-level publishing in-protocol.
+- **Medium:** the account of *why* both approaches faded — reasoned from
+  distribution model and era, not from documented post-mortems. Worth
+  testing against someone who worked in either ecosystem.
+- **Medium-low, but load-bearing:** the inference that MAX required
+  per-app work, drawn from the existence of a separate MAX-IE announcement
+  rather than from any statement to that effect. It is the basis for the
+  "plan for manifests" conclusion, so it deserves a proper check — hopTo's
+  technical documentation from 2015–2016 would settle it.
 - **Unknown:** everything about whether L3/L4 actually *feels* good. There
   is no way to find out except to build one and use it.
