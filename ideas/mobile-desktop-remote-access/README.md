@@ -15,6 +15,7 @@ AnyDesk and RDP clients currently aren't.
 | **[`docs/landscape.md`](docs/landscape.md)** | Side-by-side of eleven existing tools: transport, mobile input model, commercial shape. Plus the host-OS constraint, the iPadOS reference implementation, and prior art. |
 | **[`docs/native-projection.md`](docs/native-projection.md)** | The re-rendering direction: reconstructing a live desktop session as native mobile UI instead of streaming a picture of it. |
 | **[`docs/options.md`](docs/options.md)** | What we could actually build — six paths, what each costs and proves, how they sequence, and how to spec whichever one wins. |
+| **[`docs/spec-v1.md`](docs/spec-v1.md)** | **The current plan.** Android + Windows, projecting a running app's window as native mobile UI for glance-and-intervene. Includes kill criteria and the no-code first step. |
 
 ## The itch
 
@@ -71,8 +72,21 @@ re-rendered.
 
 ## Status
 
-Idea-stage, researched, no code. The blocking unknown is whether macOS's
-accessibility API is fast enough to maintain a live tree — it has no
-whole-tree read, so every attribute must be fetched individually. That
-spike comes before anything else, because a negative result shrinks this
-to a Windows-only idea. See [`NOTES.md`](NOTES.md) for the full task list.
+Researched and scoped; no code yet.
+
+**v1 target:** Android client, Windows host, projecting one running
+application's window as native mobile UI — for *glance-and-intervene*
+("something I'm running needs attention while I'm away from my desk"),
+not for working from a phone. That use case was chosen because it's where
+projection's structural advantages actually cash out: cold-open time
+dominates a 20-second session, and bad connectivity is definitional.
+
+Scoping to Windows means the macOS accessibility bottleneck no longer
+blocks v1 — UIA has a real whole-tree read — and becomes a later question
+about whether this generalises.
+
+**Next step is not code.** The most likely way this dies is that the apps
+worth monitoring — terminals, consoles, custom dashboards — expose poor
+accessibility trees. That's a couple of hours with Accessibility Insights
+to find out. See [`docs/spec-v1.md`](docs/spec-v1.md) §9 and
+[`NOTES.md`](NOTES.md) for the task list and kill criteria.

@@ -112,6 +112,10 @@ unknown and is the first thing to test (see Open Question 1).
 | D3 | Keep documentation in-repo and maintained rather than in a single sprawling README | 2026-08-15 | User request; premise + landscape + notes have different lifecycles |
 | D4 | Treat **native projection as part of this project, not a spin-off** | 2026-08-15 | It rests on the identical host-side tree agent; splitting them would duplicate the only hard part |
 | D5 | **Build and de-risk the host-side tree agent first**, before committing to any rendering approach | 2026-08-15 | Both branches depend on it and nothing else does |
+| D6 | **v1 use case is glance-and-intervene** — "check/fix something running" — not work-from-your-phone | 2026-08-15 | User's answer. It's the case where projection's structural advantages (cold-open time, tiny bandwidth) actually cash out |
+| D7 | **v1 platform pair is Android + Windows** | 2026-08-15 | Kotlin already in the stack; UIA is the best-shaped accessibility API. **Consequence: the macOS blocking unknown stops blocking v1** and becomes a later generality question |
+| D8 | **Step 0 is UIA inspection of real target apps, before any code** | 2026-08-15 | The likeliest death is that monitoring-type apps expose poor trees. Hours with Accessibility Insights either validates or kills the plan |
+| D9 | Host agent in **C#/.NET**, client in **Kotlin/Compose** | 2026-08-15 | UIA is a native .NET citizen; PwrMon proves the stack. Rust buys nothing here and costs interop friction |
 
 ---
 
@@ -212,6 +216,12 @@ would have to be.
 
 ## Task list
 
+- [ ] **STEP 0 — inspect the real target apps' UIA trees.** Accessibility
+      Insights for Windows (or `inspect.exe`) pointed at the applications
+      you'd actually want to check from your phone. For each: is there a
+      tree at all? Is the *status* exposed as readable text? Are the
+      *actions* exposed as invokable controls? **Hours, no code, and it
+      validates or kills the plan.** Everything below is conditional on it.
 - [ ] **Hands-on comparison.** The proprietary tools (TeamViewer, AnyDesk,
       Splashtop, NoMachine) have undocumented gesture vocabularies and
       unpublished latency. Searching has hit diminishing returns — this
@@ -255,6 +265,48 @@ would have to be.
 ---
 
 ## Log
+
+### 2026-08-15 — Scope fixed; v1 spec written
+Three inputs settled the shape of this (D6–D9). Written up as
+[`docs/spec-v1.md`](docs/spec-v1.md); options and their trade-offs in
+[`docs/options.md`](docs/options.md).
+
+**Use case: "check/fix something running."** This is more clarifying than
+it first looks. It's a *glance-and-intervene* workflow, not a
+work-from-your-phone one, and it happens to be the exact case where the
+projection approach's two structural advantages stop being theoretical:
+
+- **Cold-open time dominates.** A 20-second session is mostly connecting
+  and orienting. Video remoting must establish a stream before showing
+  anything; a tree can render instantly. This became the headline success
+  metric — *time from picking up the phone to knowing the state* — chosen
+  specifically because it's where video is structurally weak.
+- **Bad connectivity is definitional.** You're away from your desk. The
+  kilobytes-vs-megabits difference is felt, not theoretical.
+
+**Platform: Android + Windows.** Quietly the most important consequence:
+**the macOS blocking unknown stops blocking.** UIA has a real whole-tree
+read. The spike drops from go/no-go gate to confidence check, and macOS
+becomes a "does it generalise" question for later.
+
+**New risk, now the most likely killer:** the apps involved in monitoring
+things — terminals, consoles, custom dashboards, Electron — are plausibly
+the *worst* accessibility citizens. Named as §9 of the spec, with **Step 0**
+as the response: point Accessibility Insights at the real target apps and
+look. Hours, no code, validates or kills the plan. This displaced the
+throughput spike as the true first step — knowing whether the tree contains
+anything useful comes before knowing how fast you can read it.
+
+**Purpose was "all four."** Not a dodge — the sequence serves all of them
+because of its order. Step 0 answers the curiosity for an afternoon;
+steps 2–3 produce a usable tool; the result demos itself; and L2 remains
+the commercial path on the same host agent. Each step is cheap enough to
+abandon, and the expensive commitments come last.
+
+Also recorded honestly in the spec: if Step 0 shows the target apps expose
+nothing useful, **option E (a purpose-built monitoring companion) is the
+correct answer** and this should be abandoned rather than forced. `jobwatch`
+already proves that path is available.
 
 ### 2026-08-15 — Second prior attempt found: hopTo MAX (2015)
 Went looking for a video walkthrough comparing these clients side by side.
