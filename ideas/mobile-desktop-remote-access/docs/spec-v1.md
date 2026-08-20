@@ -196,12 +196,26 @@ Written in advance, so they're not rationalised away later:
 ## 9. The biggest risk, named plainly
 
 **The apps involved in "check/fix something running" may be exactly the
-apps with the worst accessibility trees.** Terminals render text into a
-grid. Custom dashboards are often custom-drawn. Electron apps are
-inconsistent. Console windows are historically poor UIA citizens.
+apps with the worst accessibility trees.** Custom dashboards are often
+custom-drawn. Electron apps are inconsistent. Applications that draw their
+own pixels appear in the tree as a single opaque node with no children.
 
-This is not a small caveat — it's the most likely way this dies, and it's
-cheap to check **before writing any code.**
+> **Update (2026-08-15): partly resolved, in our favour.** See
+> [`accessibility-coverage.md`](accessibility-coverage.md). Built-in
+> Windows consoles — CMD, PowerShell, Windows Terminal — **do** expose
+> their content via UIA; NVDA reads them through a dedicated
+> `winConsoleUIA` path. Better still, **Windows Terminal emits UIA
+> notifications carrying new text as it's written**, which is a push event
+> stream of terminal output: exactly what a live monitoring projection
+> wants, and it removes the need to poll.
+>
+> The risk narrows to **third-party terminals** (PuTTY, mintty, SecureCRT
+> and Tera Term all require per-app handling in NVDA) and **custom-drawn
+> dashboards**. Known console rough edges: scrollback access after
+> scrolling, movement by page, whitespace bounds.
+
+This is still the most likely way this dies, and it's cheap to check
+**before writing any code.**
 
 ### Step 0 — do this first, before the spike
 
@@ -216,6 +230,14 @@ from your phone. Look at each and ask:
 
 **Zero code, an hour or two, and it either validates or kills the plan.**
 Everything downstream is conditional on this.
+
+**Check NVDA's `appModules` first, for each app on your list.** If a module
+exists for it, read it — someone has already worked out what that app's
+tree gets wrong and how to work around it, and it's a free head start on
+the manifest. `taskmgr` and `mmc` (Services, Event Viewer) both have
+modules, which means they needed work *and* that the work is done and
+readable. Sort your targets into **standard-controls vs. custom-drawn**
+early; that one split predicts most of the outcome.
 
 ---
 

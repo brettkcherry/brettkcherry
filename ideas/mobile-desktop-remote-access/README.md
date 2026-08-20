@@ -16,6 +16,7 @@ AnyDesk and RDP clients currently aren't.
 | **[`docs/native-projection.md`](docs/native-projection.md)** | The re-rendering direction: reconstructing a live desktop session as native mobile UI instead of streaming a picture of it. |
 | **[`docs/options.md`](docs/options.md)** | What we could actually build — six paths, what each costs and proves, how they sequence, and how to spec whichever one wins. |
 | **[`docs/spec-v1.md`](docs/spec-v1.md)** | **The current plan.** Android + Windows, projecting a running app's window as native mobile UI for glance-and-intervene. Includes kill criteria and the no-code first step. |
+| **[`docs/accessibility-coverage.md`](docs/accessibility-coverage.md)** | How much of Windows actually exposes a usable UIA tree, and how we know — including the de facto survey hiding in NVDA's source. |
 
 ## The itch
 

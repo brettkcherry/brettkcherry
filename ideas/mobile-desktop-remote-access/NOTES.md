@@ -93,13 +93,34 @@ unknown and is the first thing to test (see Open Question 1).
    agent installs on a machine the user already owns. **The failures are
    evidence about their era's conditions, not proof the idea can't work.**
 
-9. **Assume per-app work is required — both prior attempts converged on
-   it.** Citrix got there via an ISV SDK; hopTo apparently via app-specific
-   builds (they announced a dedicated "MAX-IE" for Internet Explorer, which
-   a general transform wouldn't need). Two independent arrivals at the same
-   place should be treated as the base rate. Plan for hand-authored
-   per-app manifests from day one, and treat automatic salience ranking as
-   what shrinks the manifest later — not as what gets it working first.
+9. **Per-app work is required. Treat this as settled, not assumed.**
+   Three independent parties converged on it across three decades: Citrix
+   via an ISV SDK; hopTo via app-specific builds (a dedicated "MAX-IE",
+   which a general transform wouldn't need); and **NVDA — free, open
+   source, decades old, with every incentive to prefer a general solution —
+   ships ~78 hand-written per-application modules.** Plan for hand-authored
+   manifests from day one; automatic salience ranking is what *shrinks* the
+   manifest later, not what gets it working first.
+
+10. **NVDA's `appModules` directory is the survey nobody published.**
+    There is no WebAIM-Million equivalent for Windows desktop
+    accessibility. But NVDA's per-app modules are a list, maintained by
+    people whose daily computing depends on its accuracy, of which Windows
+    apps don't just work — and each module is a readable, working,
+    open-source head start on our manifest for that app. **Check it before
+    inspecting anything by hand.**
+
+11. **Terminals are better than feared; the tree-only assumption is
+    worse.** Built-in consoles (CMD, PowerShell, Windows Terminal) expose
+    content via UIA, and **Windows Terminal emits UIA notifications
+    carrying new text as it's written** — a push event stream of terminal
+    output, which is exactly what a monitoring projection wants and removes
+    the need to poll. Conversely, the agent-benchmark world (OSWorld,
+    WindowsAgentArena, WindowsWorld, UI-CUBE) has independently concluded
+    that a11y trees alone are insufficient for dense professional UIs and
+    pairs them with pixel detectors. **The hybrid is the design, not a
+    concession** — which retroactively justifies the spec's pixel escape
+    hatch as a core component rather than a safety valve.
 
 ---
 
@@ -222,6 +243,14 @@ would have to be.
       tree at all? Is the *status* exposed as readable text? Are the
       *actions* exposed as invokable controls? **Hours, no code, and it
       validates or kills the plan.** Everything below is conditional on it.
+      *Check NVDA's `appModules` for each app first — a module means the
+      diagnosis is already done and readable.*
+- [ ] Read `nvda/source/NVDAObjects/UIA/winConsoleUIA.py` and the
+      `nvda-console-toolkit` add-on before writing any console handling.
+      They are working implementations of the exact problem, and they
+      encode the known rough edges (scrollback, page movement, whitespace).
+- [ ] Recount NVDA's appModules from a clone before quoting "~78"
+      anywhere public — the directory listing may have been truncated.
 - [ ] **Hands-on comparison.** The proprietary tools (TeamViewer, AnyDesk,
       Splashtop, NoMachine) have undocumented gesture vocabularies and
       unpublished latency. Searching has hit diminishing returns — this
@@ -265,6 +294,52 @@ would have to be.
 ---
 
 ## Log
+
+### 2026-08-15 — Is there an existing accessibility survey? Sort of, and it's better than a survey
+Question raised: does a survey of Windows app accessibility already exist,
+so Step 0 doesn't have to be done from scratch? Written up as
+[`docs/accessibility-coverage.md`](docs/accessibility-coverage.md).
+
+**No published quantitative survey exists.** The web has WebAIM's annual
+million-homepage census; the desktop has no equivalent. But the search
+turned up something more useful:
+
+**NVDA's `source/appModules/` is the de facto survey** — ~78 hand-written
+per-application modules, each existing because a specific app needed
+specific workarounds. Maintained by people whose daily computing depends
+on its accuracy. Two consequences:
+
+1. It's a **map** of which Windows apps don't just work, and
+2. every module is a **borrowable head start** on our manifest for that
+   app — someone already diagnosed what its tree gets wrong.
+
+`taskmgr` and `mmc` (Services, Event Viewer) both have modules: they
+needed work, and the work exists and is readable.
+
+**This is a third independent convergence on "per-app work is required"**
+(after Citrix and hopTo), and the strongest of the three — NVDA is free,
+mature, and has every incentive to prefer a general solution. Conclusion 9
+upgraded from working assumption to settled.
+
+**Two findings that move the spec:**
+
+- **Terminals are better than feared.** Built-in consoles expose content
+  via UIA, and **Windows Terminal emits UIA notifications carrying new
+  text as it's written** — a push event stream of output. Better than the
+  spec assumed; no polling needed. Risk narrows to third-party terminals
+  (PuTTY, mintty, SecureCRT, Tera Term all need per-app handling) and
+  custom-drawn dashboards.
+- **Tree-only is not viable, and that's now well-evidenced.** The agent
+  benchmark world (OSWorld, WindowsAgentArena, WindowsWorld, UI-CUBE)
+  independently pairs a11y trees with pixel detectors, having found trees
+  "often incomplete or insufficient for visually dense professional
+  interfaces." One good framing from that space: tree vs. screenshot is
+  **"a router, not a binary choice."** The pixel escape hatch is core
+  architecture, not a safety valve.
+
+Net: **Step 0 survives but gets narrower and better-informed** — check
+NVDA's appModules first, expect built-in consoles to pass, test scrollback
+specifically, and sort targets into standard-controls vs. custom-drawn.
 
 ### 2026-08-15 — Scope fixed; v1 spec written
 Three inputs settled the shape of this (D6–D9). Written up as
